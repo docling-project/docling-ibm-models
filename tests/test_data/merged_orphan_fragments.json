@@ -1,0 +1,282 @@
+{
+  "horizontal": {
+    "table_cells": [
+      {
+        "cell_id": 0,
+        "row_id": 0,
+        "column_id": 0,
+        "bbox": [
+          10,
+          10,
+          20,
+          20
+        ],
+        "cell_class": 2,
+        "label": "body"
+      },
+      {
+        "cell_id": 1,
+        "row_id": 0,
+        "column_id": 1,
+        "bbox": [
+          40,
+          10,
+          50,
+          20
+        ],
+        "cell_class": 2,
+        "label": "body"
+      },
+      {
+        "cell_id": 2,
+        "row_id": 0,
+        "column_id": 2,
+        "bbox": [
+          70,
+          10,
+          80,
+          20
+        ],
+        "cell_class": 2,
+        "label": "body"
+      },
+      {
+        "cell_id": 3,
+        "row_id": 1,
+        "column_id": 0,
+        "bbox": [
+          50,
+          35,
+          75,
+          45
+        ],
+        "cell_class": 2,
+        "label": "body",
+        "colspan_val": 3
+      }
+    ],
+    "pdf_cells": [
+      {
+        "id": 0,
+        "text": "first",
+        "bbox": [
+          10,
+          10,
+          20,
+          20
+        ]
+      },
+      {
+        "id": 1,
+        "text": "second",
+        "bbox": [
+          40,
+          10,
+          50,
+          20
+        ]
+      },
+      {
+        "id": 2,
+        "text": "third",
+        "bbox": [
+          70,
+          10,
+          80,
+          20
+        ]
+      },
+      {
+        "id": 3,
+        "text": "interval",
+        "bbox": [
+          50,
+          35,
+          75,
+          45
+        ]
+      },
+      {
+        "id": 4,
+        "text": "each",
+        "bbox": [
+          40,
+          35,
+          45,
+          45
+        ]
+      }
+    ],
+    "matches": {
+      "0": [
+        {
+          "table_cell_id": 0,
+          "iopdf": 1.0
+        }
+      ],
+      "1": [
+        {
+          "table_cell_id": 1,
+          "iopdf": 1.0
+        }
+      ],
+      "2": [
+        {
+          "table_cell_id": 2,
+          "iopdf": 1.0
+        }
+      ],
+      "3": [
+        {
+          "table_cell_id": 3,
+          "iopdf": 1.0
+        }
+      ]
+    }
+  },
+  "vertical": {
+    "table_cells": [
+      {
+        "cell_id": 0,
+        "row_id": 0,
+        "column_id": 0,
+        "bbox": [
+          10,
+          10,
+          20,
+          20
+        ],
+        "cell_class": 2,
+        "label": "body"
+      },
+      {
+        "cell_id": 1,
+        "row_id": 1,
+        "column_id": 0,
+        "bbox": [
+          10,
+          35,
+          20,
+          45
+        ],
+        "cell_class": 2,
+        "label": "body"
+      },
+      {
+        "cell_id": 2,
+        "row_id": 2,
+        "column_id": 0,
+        "bbox": [
+          10,
+          60,
+          20,
+          70
+        ],
+        "cell_class": 2,
+        "label": "body"
+      },
+      {
+        "cell_id": 3,
+        "row_id": 0,
+        "column_id": 1,
+        "bbox": [
+          40,
+          10,
+          60,
+          20
+        ],
+        "cell_class": 2,
+        "label": "body",
+        "rowspan_val": 3
+      }
+    ],
+    "pdf_cells": [
+      {
+        "id": 0,
+        "text": "first",
+        "bbox": [
+          10,
+          10,
+          20,
+          20
+        ]
+      },
+      {
+        "id": 1,
+        "text": "second",
+        "bbox": [
+          10,
+          35,
+          20,
+          45
+        ]
+      },
+      {
+        "id": 2,
+        "text": "third",
+        "bbox": [
+          10,
+          60,
+          20,
+          70
+        ]
+      },
+      {
+        "id": 3,
+        "text": "limit",
+        "bbox": [
+          40,
+          10,
+          60,
+          20
+        ]
+      },
+      {
+        "id": 4,
+        "text": "decimal",
+        "bbox": [
+          42,
+          35,
+          48,
+          45
+        ]
+      },
+      {
+        "id": 5,
+        "text": "suffix",
+        "bbox": [
+          50,
+          35,
+          58,
+          45
+        ]
+      }
+    ],
+    "matches": {
+      "0": [
+        {
+          "table_cell_id": 0,
+          "iopdf": 1.0
+        }
+      ],
+      "1": [
+        {
+          "table_cell_id": 1,
+          "iopdf": 1.0
+        }
+      ],
+      "2": [
+        {
+          "table_cell_id": 2,
+          "iopdf": 1.0
+        }
+      ],
+      "3": [
+        {
+          "table_cell_id": 3,
+          "iopdf": 1.0
+        }
+      ]
+    }
+  }
+}
