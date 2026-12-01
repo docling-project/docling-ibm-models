@@ -1,3 +1,6 @@
+# Copyright © Docling a Series of LF Projects, LLC
+# For web site terms of use, trademark policy and other project policies please see https://lfprojects.org.
+
 import json
 import logging
 import math
