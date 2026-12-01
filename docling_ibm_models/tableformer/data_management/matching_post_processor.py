@@ -1,3 +1,6 @@
+# Copyright © Docling a Series of LF Projects, LLC
+# For web site terms of use, trademark policy and other project policies please see https://lfprojects.org.
+
 import json
 import logging
 import math
@@ -211,6 +214,8 @@ class MatchingPostProcessor:
             Median width of a cell
         median_height : number
             Median height of a cell
+        None
+            No eligible cells are available to calculate the medians.
         """
         median_x = 0
         median_y = 0
@@ -252,6 +257,9 @@ class MatchingPostProcessor:
             else:
                 self._log().debug("Rowspans not considered in medians")
                 self._log().debug(cell)
+
+        if not coords_x:
+            return None
 
         if len(coords_x) > 0:
             median_x = statistics.median(coords_x)
@@ -1391,7 +1399,15 @@ class MatchingPostProcessor:
 
             # 3. Get median (according to alignment) "bbox left/middle/right X"
             #    coordinate for good IOU cells, get median* cell size in a column.
-            gm1, gm2, gm3, gm4 = self._get_median_pos_size(good_table_cells, alignment)
+            medians = self._get_median_pos_size(good_table_cells, alignment)
+            if medians is None:
+                # Without a measured position, keep the original geometry so
+                # valid matches are not lost by moving cells to a fake x=0.
+                fixed_table_cells.extend(good_table_cells)
+                fixed_table_cells.extend(bad_table_cells)
+                continue
+
+            gm1, gm2, gm3, gm4 = medians
             median_x = gm1
             # median_y = gm2
             median_width = gm3
