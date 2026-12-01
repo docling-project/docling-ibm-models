@@ -1,0 +1,225 @@
+{
+  "config": {
+    "predict": {
+      "pdf_cell_iou_thres": 0.2
+    }
+  },
+  "input": {
+    "table_cells": [
+      {
+        "cell_id": 0,
+        "row_id": 0,
+        "column_id": 0,
+        "rowspan_val": 3,
+        "cell_class": 2,
+        "label": "body",
+        "bbox": [
+          10,
+          10,
+          70,
+          70
+        ]
+      },
+      {
+        "cell_id": 1,
+        "row_id": 0,
+        "column_id": 1,
+        "colspan_val": 1,
+        "cell_class": 2,
+        "label": "body",
+        "bbox": [
+          110,
+          10,
+          190,
+          25
+        ]
+      },
+      {
+        "cell_id": 2,
+        "row_id": 1,
+        "column_id": 1,
+        "rowspan_val": 2,
+        "cell_class": 1,
+        "label": "body",
+        "bbox": [
+          110,
+          30,
+          190,
+          70
+        ]
+      },
+      {
+        "cell_id": 3,
+        "row_id": 0,
+        "column_id": 2,
+        "cell_class": 2,
+        "label": "body",
+        "bbox": [
+          210,
+          10,
+          260,
+          25
+        ]
+      },
+      {
+        "cell_id": 4,
+        "row_id": 1,
+        "column_id": 2,
+        "cell_class": 2,
+        "label": "body",
+        "bbox": [
+          210,
+          30,
+          260,
+          45
+        ]
+      },
+      {
+        "cell_id": 5,
+        "row_id": 2,
+        "column_id": 2,
+        "cell_class": 2,
+        "label": "body",
+        "bbox": [
+          210,
+          50,
+          260,
+          70
+        ]
+      }
+    ],
+    "pdf_cells": [
+      {
+        "id": 0,
+        "text": "Fuel B",
+        "bbox": [
+          15,
+          12,
+          60,
+          65
+        ]
+      },
+      {
+        "id": 1,
+        "text": "Category",
+        "bbox": [
+          115,
+          12,
+          180,
+          22
+        ]
+      },
+      {
+        "id": 2,
+        "text": "Vehicle A",
+        "bbox": [
+          115,
+          32,
+          180,
+          42
+        ]
+      },
+      {
+        "id": 3,
+        "text": "Vehicle B",
+        "bbox": [
+          115,
+          52,
+          180,
+          65
+        ]
+      },
+      {
+        "id": 4,
+        "text": "Limit A",
+        "bbox": [
+          215,
+          12,
+          255,
+          22
+        ]
+      },
+      {
+        "id": 5,
+        "text": "Limit B",
+        "bbox": [
+          215,
+          32,
+          255,
+          42
+        ]
+      },
+      {
+        "id": 6,
+        "text": "Limit C",
+        "bbox": [
+          215,
+          52,
+          255,
+          65
+        ]
+      }
+    ],
+    "matches": {
+      "0": [
+        {
+          "table_cell_id": 0,
+          "iopdf": 1.0
+        }
+      ],
+      "1": [
+        {
+          "table_cell_id": 1,
+          "iopdf": 1.0
+        }
+      ],
+      "2": [
+        {
+          "table_cell_id": 2,
+          "iopdf": 1.0
+        }
+      ],
+      "3": [
+        {
+          "table_cell_id": 2,
+          "iopdf": 1.0
+        }
+      ],
+      "4": [
+        {
+          "table_cell_id": 3,
+          "iopdf": 1.0
+        }
+      ],
+      "5": [
+        {
+          "table_cell_id": 4,
+          "iopdf": 1.0
+        }
+      ],
+      "6": [
+        {
+          "table_cell_id": 5,
+          "iopdf": 1.0
+        }
+      ]
+    }
+  },
+  "expected_owners": {
+    "0": {
+      "row_id": 0,
+      "column_id": 0,
+      "rowspan_val": 3
+    },
+    "2": {
+      "row_id": 1,
+      "column_id": 1,
+      "rowspan_val": 2
+    },
+    "3": {
+      "row_id": 1,
+      "column_id": 1,
+      "rowspan_val": 2
+    }
+  }
+}
