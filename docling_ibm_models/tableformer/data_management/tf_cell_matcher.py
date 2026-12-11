@@ -6,6 +6,9 @@ import numpy as np
 
 import docling_ibm_models.tableformer.otsl as otsl
 import docling_ibm_models.tableformer.settings as s
+from docling_ibm_models.tableformer.data_management.ruled_table import (
+    align_table_cells,
+)
 
 # LOG_LEVEL = logging.INFO
 # LOG_LEVEL = logging.DEBUG
@@ -150,6 +153,10 @@ class CellMatcher:
             html_seq, otsl_seq, table_bboxes_page, table_classes
         )
 
+        table_cells = align_table_cells(
+            table_cells, iocr_page.get("image"), table_bbox, pdf_cells
+        )
+
         matches = {}
         matches_counter = 0
         if len(pdf_cells) > 0:
@@ -216,6 +223,10 @@ class CellMatcher:
 
         table_cells = self._build_table_cells(
             html_seq, otsl_seq, table_bboxes_page, table_classes
+        )
+
+        table_cells = align_table_cells(
+            table_cells, iocr_page.get("image"), table_bbox, pdf_cells
         )
 
         # Build output
