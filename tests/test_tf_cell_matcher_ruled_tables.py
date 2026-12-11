@@ -58,45 +58,94 @@ def _match_input(ruled: bool, scrambled: bool) -> tuple[dict, dict]:
     return page, prediction
 
 
-def _matched_columns(ruled: bool, scrambled: bool) -> tuple[int, ...]:
+def _word_owners(page: dict, prediction: dict) -> tuple[tuple[int, int], ...]:
     config = {"predict": {"pdf_cell_iou_thres": 0.05}}
     matcher = CellMatcher(config)
-    page, prediction = _match_input(ruled, scrambled)
     match = matcher.match_cells(page, [10, 10, 230, 100], prediction)
     result = MatchingPostProcessor(config).process(match)
-    cell_columns = {c["cell_id"]: c["column_id"] for c in result["table_cells"]}
+    cell_offsets = {
+        cell["cell_id"]: (cell["row_id"], cell["column_id"])
+        for cell in result["table_cells"]
+    }
     return tuple(
-        cell_columns[result["matches"][str(token["id"])][0]["table_cell_id"]]
+        cell_offsets[result["matches"][str(token["id"])][0]["table_cell_id"]]
         for token in page["tokens"]
     )
 
 
 @pytest.mark.parametrize(
-    ("ruled", "scrambled", "expected_columns"),
+    ("ruled", "scrambled"),
     [
-        (True, True, (0, 1, 2, 3) * 3),
-        (True, False, (0, 1, 2, 3) * 3),
-        (False, True, (0, 1, 2, 3) + (3, 0, 1, 2) * 2),
+        (True, True),
+        (True, False),
+        (False, True),
     ],
-    ids=["repair-ruled-table", "aligned-table", "borderless-table"],
+    ids=["repair-ruled-table", "aligned-table", "repair-borderless-table"],
 )
-def test_matches_words_to_the_physical_columns(
-    ruled: bool, scrambled: bool, expected_columns: tuple[int, ...]
-) -> None:
-    assert _matched_columns(ruled, scrambled) == expected_columns
+def test_matches_words_to_the_physical_columns(ruled: bool, scrambled: bool) -> None:
+    page, prediction = _match_input(ruled, scrambled)
+    assert _word_owners(page, prediction) == tuple(divmod(i, 4) for i in range(12))
+
+
+def test_drawn_rows_recover_a_header_word_across_the_inferred_row_boundary() -> None:
+    page, prediction = _match_input(ruled=True, scrambled=True)
+    # This word fits in the drawn header row, which ends at y=40. Its box
+    # crosses the inferred boundary between the predicted text boxes.
+    page["tokens"].append(
+        {"id": 12, "text": "(note)", "bbox": {"l": 78, "t": 36, "r": 96, "b": 39}}
+    )
+    assert _word_owners(page, prediction) == (
+        *tuple(divmod(i, 4) for i in range(12)),
+        (0, 1),
+    )
 
 
 def test_model_only_boxes_follow_physical_columns() -> None:
     config = {"predict": {"pdf_cell_iou_thres": 0.05}}
     matcher = CellMatcher(config)
-    page, prediction = _match_input(ruled=True, scrambled=True)
+    page, prediction = _match_input(ruled=False, scrambled=True)
+    page.pop("image")
     match = matcher.match_cells_dummy(page, [10, 10, 230, 100], prediction)
 
     assert match["matches"] == {}
-    last_row = [cell["bbox"] for cell in match["table_cells"] if cell["row_id"] == 2]
-    assert last_row == [
-        [10, 70, 70, 100],
-        [70, 70, 130, 100],
-        [130, 70, 180, 100],
-        [180, 70, 230, 100],
+    for token in page["tokens"]:
+        word = token["bbox"]
+        x = (word["l"] + word["r"]) / 2
+        y = (word["t"] + word["b"]) / 2
+        owners = [
+            (cell["row_id"], cell["column_id"])
+            for cell in match["table_cells"]
+            if cell["bbox"][0] <= x < cell["bbox"][2]
+            and cell["bbox"][1] <= y < cell["bbox"][3]
+        ]
+        assert owners == [divmod(token["id"], 4)]
+
+
+def test_preserves_unambiguous_word_groups_when_repairing_columns() -> None:
+    page, prediction = _match_input(ruled=False, scrambled=True)
+    # Restore a distinct due-date box and extend the word group in the
+    # last predicted box, which physically sits in the first column.
+    due = page["tokens"][11]["bbox"]
+    prediction["bboxes"][10] = [
+        (due["l"] - 10) / 220,
+        (due["t"] - 10) / 90,
+        (due["r"] - 10) / 220,
+        (due["b"] - 10) / 90,
     ]
+    prediction["bboxes"][11][2] = (66 - 10) / 220
+    page["tokens"].append(
+        {"id": 12, "text": "suffix", "bbox": {"l": 58, "t": 78, "r": 66, "b": 87}}
+    )
+    assert _word_owners(page, prediction) == (
+        *tuple(divmod(i, 4) for i in range(12)),
+        (2, 0),
+    )
+
+
+def test_ordered_table_retains_predicted_boxes() -> None:
+    config = {"predict": {"pdf_cell_iou_thres": 0.05}}
+    matcher = CellMatcher(config)
+    page, prediction = _match_input(ruled=True, scrambled=False)
+    match = matcher.match_cells_dummy(page, [10, 10, 230, 100], prediction)
+
+    assert match["table_cells"][0]["bbox"] == pytest.approx([18, 18, 36, 27])
