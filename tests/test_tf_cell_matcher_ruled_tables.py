@@ -12,9 +12,7 @@ from docling_ibm_models.tableformer.data_management.tf_cell_matcher import CellM
 from docling_ibm_models.tableformer.otsl import otsl_to_html
 
 
-def _matched_columns(ruled: bool, scrambled: bool) -> tuple[int, ...]:
-    config = {"predict": {"pdf_cell_iou_thres": 0.05}}
-    matcher = CellMatcher(config)
+def _match_input(ruled: bool, scrambled: bool) -> tuple[dict, dict]:
     xs = [10, 70, 130, 180, 230]
     ys = [10, 40, 70, 100]
     image = np.full((110, 240, 3), 255, dtype=np.uint8)
@@ -33,7 +31,8 @@ def _matched_columns(ruled: bool, scrambled: bool) -> tuple[int, ...]:
         current = []
         for column, word in enumerate(texts):
             box = [xs[column] + 8, ys[row] + 8, xs[column] + 26, ys[row] + 17]
-            tokens.append({"text": word, "id": len(tokens), "bbox": box})
+            bbox = dict(zip(("l", "t", "r", "b"), box))
+            tokens.append({"text": word, "id": len(tokens), "bbox": bbox})
             current.append(
                 [
                     (box[0] - 10) / 220,
@@ -56,12 +55,19 @@ def _matched_columns(ruled: bool, scrambled: bool) -> tuple[int, ...]:
         "html_seq": otsl_to_html(sequence, False),
     }
     page = {"image": image, "width": 240, "height": 110, "tokens": tokens}
+    return page, prediction
+
+
+def _matched_columns(ruled: bool, scrambled: bool) -> tuple[int, ...]:
+    config = {"predict": {"pdf_cell_iou_thres": 0.05}}
+    matcher = CellMatcher(config)
+    page, prediction = _match_input(ruled, scrambled)
     match = matcher.match_cells(page, [10, 10, 230, 100], prediction)
     result = MatchingPostProcessor(config).process(match)
     cell_columns = {c["cell_id"]: c["column_id"] for c in result["table_cells"]}
     return tuple(
         cell_columns[result["matches"][str(token["id"])][0]["table_cell_id"]]
-        for token in tokens
+        for token in page["tokens"]
     )
 
 
@@ -78,3 +84,19 @@ def test_matches_words_to_the_physical_columns(
     ruled: bool, scrambled: bool, expected_columns: tuple[int, ...]
 ) -> None:
     assert _matched_columns(ruled, scrambled) == expected_columns
+
+
+def test_model_only_boxes_follow_physical_columns() -> None:
+    config = {"predict": {"pdf_cell_iou_thres": 0.05}}
+    matcher = CellMatcher(config)
+    page, prediction = _match_input(ruled=True, scrambled=True)
+    match = matcher.match_cells_dummy(page, [10, 10, 230, 100], prediction)
+
+    assert match["matches"] == {}
+    last_row = [cell["bbox"] for cell in match["table_cells"] if cell["row_id"] == 2]
+    assert last_row == [
+        [10, 70, 70, 100],
+        [70, 70, 130, 100],
+        [130, 70, 180, 100],
+        [180, 70, 230, 100],
+    ]

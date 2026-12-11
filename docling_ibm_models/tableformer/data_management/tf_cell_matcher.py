@@ -225,6 +225,10 @@ class CellMatcher:
             html_seq, otsl_seq, table_bboxes_page, table_classes
         )
 
+        table_cells = align_cells_to_rulings(
+            table_cells, iocr_page.get("image"), table_bbox, pdf_cells
+        )
+
         # Build output
         matching_details = {
             "iou_threshold": self._iou_thres,
