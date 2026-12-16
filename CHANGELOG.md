@@ -1,3 +1,10 @@
+## [v4.0.6](https://github.com/docling-project/docling-ibm-models/releases/tag/v4.0.6) - 2026-12-16
+
+### Fix
+
+* **tableformer:** Align ruled cells without word matching ([#219](https://github.com/docling-project/docling-ibm-models/issues/219)) ([`22320f1`](https://github.com/docling-project/docling-ibm-models/commit/22320f112f5c480bb2d834fb4ff3f7efc6812fcd))
+* Allow opencv 5, add Python 3.15 and update locked deps ([#215](https://github.com/docling-project/docling-ibm-models/issues/215)) ([`6655c1e`](https://github.com/docling-project/docling-ibm-models/commit/6655c1ef1ac242eb97cd7e1145ea569e1f7ba473))
+
 ## [v4.0.5](https://github.com/docling-project/docling-ibm-models/releases/tag/v4.0.5) - 2026-11-25
 
 ### Fix
