@@ -202,7 +202,8 @@ class TFPredictor:
             model_fn = models_fn[
                 0
             ]  # Take the first tableformer safetensors file inside the save_dir
-            missing, unexpected = load_model(model, model_fn, device=self._device)
+            # safetensors rejects out-of-tree devices such as "vulkan"
+            missing, unexpected = load_model(model, model_fn, device="cpu")
             if missing or unexpected:
                 err_msg = "Not able to load the model weights for {}".format(
                     self._model_type
