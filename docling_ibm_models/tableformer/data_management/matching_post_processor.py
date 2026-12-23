@@ -1,3 +1,6 @@
+# Copyright © Docling a Series of LF Projects, LLC
+# For web site terms of use, trademark policy and other project policies please see https://lfprojects.org.
+
 import json
 import logging
 import math
@@ -735,6 +738,103 @@ class MatchingPostProcessor:
         bbox_result[3] = max([bbox1[3], bbox2[3]])
         return bbox_result
 
+    def _find_merged_cell_for_orphan(
+        self, pdf_cell_id, row, column, pdf_bbox, table_cells, matches, pdf_cell_by_id
+    ):
+        """Find an unambiguous merged owner without crossing other PDF text.
+
+        Grid coverage is necessary but not sufficient: band-based recovery can
+        point to a different physical column. Compare the original matched PDF
+        boxes, rather than the bounding rectangle of an entire multiline cell.
+        """
+        if str(pdf_cell_id) in matches:
+            return None
+
+        def valid_bbox(bbox):
+            return (
+                bbox is not None
+                and len(bbox) == 4
+                and all(isinstance(v, (int, float)) and math.isfinite(v) for v in bbox)
+                and bbox[0] < bbox[2]
+                and bbox[1] < bbox[3]
+            )
+
+        def overlap(a, b, axis):
+            return min(a[axis + 2], b[axis + 2]) - max(a[axis], b[axis]) > 0
+
+        def same_text_line(a, b):
+            a_center = (a[1] + a[3]) / 2
+            b_center = (b[1] + b[3]) / 2
+            return a[1] <= b_center <= a[3] or b[1] <= a_center <= b[3]
+
+        def gap(a, b, axis):
+            return max(a[axis] - b[axis + 2], b[axis] - a[axis + 2], 0)
+
+        if not valid_bbox(pdf_bbox):
+            return None
+        covering = {}
+        for cell in table_cells:
+            rows = cell.get("rowspan_val", 1)
+            columns = cell.get("colspan_val", 1)
+            if (
+                cell["row_id"] <= row < cell["row_id"] + rows
+                and cell["column_id"] <= column < cell["column_id"] + columns
+            ):
+                covering[cell["cell_id"]] = cell
+        if len(covering) != 1:
+            return None
+        cell = next(iter(covering.values()))
+        rows = cell.get("rowspan_val", 1)
+        columns = cell.get("colspan_val", 1)
+        if rows == 1 and columns > 1:
+            span_axis, line_axis = 0, 1
+        elif columns == 1 and rows > 1:
+            span_axis, line_axis = 1, 0
+        else:
+            return None
+        if not valid_bbox(cell.get("bbox")):
+            return None
+
+        # Check original PDF text, including orphans not yet recovered, so a
+        # collision excludes both fragments regardless of processing order.
+        # Font boxes on separate lines can slightly overlap vertically.
+        for token_id, token in pdf_cell_by_id.items():
+            if str(token_id) == str(pdf_cell_id):
+                continue
+            bbox = token.get("bbox")
+            if (
+                valid_bbox(bbox)
+                and same_text_line(pdf_bbox, bbox)
+                and overlap(pdf_bbox, bbox, 0)
+                and overlap(pdf_bbox, bbox, 1)
+            ):
+                return None
+
+        owner_gaps = []
+        neighbor_gaps = []
+        for token_id, token_matches in matches.items():
+            token = pdf_cell_by_id.get(str(token_id))
+            if token is None or not valid_bbox(token.get("bbox")):
+                return None
+            bbox = token["bbox"]
+            owners = {m["table_cell_id"] for m in token_matches}
+            same_line = same_text_line(pdf_bbox, bbox)
+            aligned = same_line if line_axis == 1 else overlap(pdf_bbox, bbox, 0)
+            if not aligned:
+                continue
+            distance = gap(pdf_bbox, bbox, span_axis)
+            if owners == {cell["cell_id"]}:
+                owner_gaps.append(distance)
+            elif owners:
+                neighbor_gaps.append(distance)
+        if not owner_gaps:
+            return None
+        # A closer (or equally close) other cell leaves the physical ownership
+        # ambiguous, despite the structural slot pointing inside this span.
+        if neighbor_gaps and min(neighbor_gaps) <= min(owner_gaps):
+            return None
+        return cell
+
     def _attach_orphan_to_cell(
         self,
         pdf_cell_id,
@@ -746,12 +846,14 @@ class MatchingPostProcessor:
         new_table_cells,
         new_matches,
         max_cell_id,
+        pdf_cell_by_id=None,
     ):
         """Attach one recovered orphan pdf cell to a (row, column) slot.
 
         Reuses the structural table cell already at that slot (merging bboxes)
         if one exists, otherwise creates a new body cell, and registers the
-        match. Shared by the nearest-column and nearest-row recovery passes.
+        match. A covered interior slot may reuse a uniquely supported merged
+        owner. Shared by the nearest-column and nearest-row recovery passes.
         Returns the possibly-incremented ``max_cell_id``.
         """
         new_table_cell_id = -1
@@ -760,6 +862,18 @@ class MatchingPostProcessor:
             for tc in table_cells
             if tc["row_id"] == new_row_id and tc["column_id"] == new_column_id
         ]
+        if not tcell and pdf_cell_by_id is not None:
+            merged_cell = self._find_merged_cell_for_orphan(
+                pdf_cell_id,
+                new_row_id,
+                new_column_id,
+                pdf_bbox,
+                table_cells,
+                new_matches,
+                pdf_cell_by_id,
+            )
+            if merged_cell is not None:
+                tcell = [merged_cell]
         if tcell:
             new_table_cell_id = tcell[0]["cell_id"]
             self._log().debug("reusing table_cell_id: {}".format(new_table_cell_id))
@@ -1177,6 +1291,7 @@ class MatchingPostProcessor:
                 new_table_cells,
                 new_matches,
                 max_cell_id,
+                pdf_cell_by_id,
             )
 
         # Symmetric to the nearest-column fallback above: an orphan that matches
@@ -1223,6 +1338,7 @@ class MatchingPostProcessor:
                 new_table_cells,
                 new_matches,
                 max_cell_id,
+                pdf_cell_by_id,
             )
 
         # After both fallbacks, anything still unassigned matched neither a row
